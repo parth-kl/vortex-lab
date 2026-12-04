@@ -2,6 +2,8 @@
 
 Vortex Lab is a browser playground for exploring two-dimensional aerodynamics. Sketch a solid, place a vortex, or enter your own velocity equations and watch how the flow responds.
 
+**[Open the live playground](https://parth-kl.github.io/vortex-lab/)**
+
 ## Run locally
 
 Open `index.html` in a modern browser, or serve this directory over HTTP. The site uses plain HTML, CSS, and JavaScript. No build, backend, or package installation is required.
