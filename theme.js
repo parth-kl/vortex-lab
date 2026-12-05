@@ -3,7 +3,7 @@
   const keys = ['background', 'accent', 'streamlines', 'particles', 'vectors', 'vorticityPositive', 'vorticityNegative'];
   const defaultPreset = 'carbon';
   const presets = new Map([
-    ['carbon', { name: 'Carbon', colors: ['#151617', '#bfc9c7', '#a49af0', '#e3fff4', '#c7a6ff', '#ff7899', '#42e2b9'] }],
+    ['carbon', { name: 'Carbon', colors: ['#151617', '#bfc9c7', '#9398ee', '#e3fff4', '#c7a6ff', '#ff7899', '#42e2b9'] }],
     ['drafting', { name: 'Drafting Paper', colors: ['#efede6', '#744531', '#4a544f', '#283c34', '#42554d', '#98483c', '#376c67'] }],
     ['sage', { name: 'Sage', colors: ['#121411', '#b8c5a5', '#a2afa3', '#d2dbcf', '#aab9ae', '#83aa98', '#d3a7af'] }],
     ['midnight', { name: 'Midnight', colors: ['#07090f', '#efb775', '#a3dbe0', '#bce8e0', '#a2cfd2', '#f69a41', '#1bbccf'] }],
@@ -150,7 +150,7 @@
         streamlines: pureBlue ? [streams, streams, streams]
           : defaultStreams ? ['#78929e', '#9fb1b8', '#a3dbe0'] : [mix(streams, plotBase, .22), streams, mix(streams, foreground, .19)],
         streamlineOpacity: pureBlue ? .95 : quietGrid ? .66 : .45,
-        streamlineWidth: pureBlue ? 1.08 : .82,
+        streamlineWidth: pureBlue ? 1.08 : quietGrid ? .864 : .82,
         wakeLines: defaultStreams ? '#b0c4ce' : streams,
         positiveLines: pureBlue ? streams : defaultStreams && defaultPositive ? '#ebbc94' : mix(streams, positive, .48),
         negativeLines: pureBlue ? streams : defaultStreams && defaultNegative ? '#8bdeea' : mix(streams, negative, .48),
