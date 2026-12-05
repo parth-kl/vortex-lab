@@ -1,7 +1,11 @@
 /* Persistent interface and flow-rendering palettes. */
 (() => {
   const keys = ['background', 'accent', 'streamlines', 'particles', 'vectors', 'vorticityPositive', 'vorticityNegative'];
+  const defaultPreset = 'carbon';
   const presets = new Map([
+    ['carbon', { name: 'Carbon', colors: ['#151617', '#bfc9c7', '#be86ff', '#e3fff4', '#c7a6ff', '#ff7899', '#42e2b9'] }],
+    ['drafting', { name: 'Drafting Paper', colors: ['#efede6', '#744531', '#4a544f', '#283c34', '#42554d', '#98483c', '#376c67'] }],
+    ['sage', { name: 'Sage', colors: ['#121411', '#b8c5a5', '#a2afa3', '#d2dbcf', '#aab9ae', '#83aa98', '#d3a7af'] }],
     ['midnight', { name: 'Midnight', colors: ['#07090f', '#efb775', '#a3dbe0', '#bce8e0', '#a2cfd2', '#f69a41', '#1bbccf'] }],
     ['glacier', { name: 'Glacier', colors: ['#081b25', '#76e7d8', '#7fdeeb', '#ddf9fb', '#9fb7ff', '#f5b97c', '#57bde9'] }],
     ['orchid', { name: 'Orchid', colors: ['#180e26', '#eab5ff', '#d3aaf5', '#fbb9e0', '#96e5cf', '#f59a77', '#7f83ff'] }],
@@ -11,6 +15,7 @@
   const darkInk = '#111620';
   const lightInk = '#f4f8fc';
   const midnight = presets.get('midnight').colors;
+  const carbonBackground = presets.get('carbon').colors[0];
   const originalSpeed = ['#425668', '#597987', '#7199a7', '#86b7c5', '#a2cfd2', '#bce8e0', '#e4f1dc'];
   const originalSpeedMap = ['#162030', '#38596d', '#5b91a0', '#a9e3de'];
   const originalPressureMap = ['#cf8356', '#704c38', '#284350', '#77d0e0'];
@@ -67,6 +72,7 @@
   function compile(colors) {
     const { background } = colors;
     const defaultBackground = background === midnight[0];
+    const quietGrid = background === carbonBackground;
     const isLight = ink(background) === darkInk;
     const foreground = isLight ? darkInk : lightInk;
     // Keep text readable when a custom background sits near middle gray.
@@ -120,13 +126,14 @@
         background,
         surface: plotBase,
         wash: [plotBase, plotGlint, defaultBackground ? '#09121c' : mix(plotBase, plotGlint, .35)],
-        grid: defaultBackground ? '#172731' : mix(plotBase, foreground, .13),
-        gridAxis: defaultBackground ? '#2a3c48' : mix(plotBase, foreground, .23),
-        gridEdge: defaultBackground ? '#273844' : mix(plotBase, foreground, .21),
+        grid: defaultBackground ? '#172731' : mix(plotBase, foreground, quietGrid ? .075 : .13),
+        gridAxis: defaultBackground ? '#2a3c48' : mix(plotBase, foreground, quietGrid ? .16 : .23),
+        gridEdge: defaultBackground ? '#273844' : mix(plotBase, foreground, quietGrid ? .17 : .21),
         axisLabels: guides,
         axisUnits: defaultBackground ? '#9bacbb' : text,
         pointer: defaultBackground && colors.accent === midnight[1] ? '#edbc87' : accent,
         streamlines: defaultStreams ? ['#78929e', '#9fb1b8', '#a3dbe0'] : [mix(streams, plotBase, .22), streams, mix(streams, foreground, .19)],
+        streamlineOpacity: quietGrid ? .66 : .45,
         wakeLines: defaultStreams ? '#b0c4ce' : streams,
         positiveLines: defaultStreams && defaultPositive ? '#ebbc94' : mix(streams, positive, .48),
         negativeLines: defaultStreams && defaultNegative ? '#8bdeea' : mix(streams, negative, .48),
@@ -167,7 +174,7 @@
         };
       }
     } catch { /* Storage is optional for embedded or private browsing. */ }
-    return { preset: 'midnight', overrides: {} };
+    return { preset: defaultPreset, overrides: {} };
   }
 
   let state = restore();

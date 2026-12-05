@@ -253,7 +253,7 @@
     const farthest = Math.hypot(Math.max(Math.abs(x - view.left), Math.abs(x - view.right)), Math.max(Math.abs(y - view.top), Math.abs(y - view.bottom)));
     ctx.strokeStyle = vortex.strength > 0 ? paint.positiveLines : paint.negativeLines;
     ctx.lineWidth = thumbnail ? .65 : .85;
-    ctx.globalAlpha = thumbnail ? .59 : .47;
+    ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
     ctx.beginPath();
     for (let r = Math.max(spacing, Math.ceil(nearest / spacing) * spacing); r <= farthest; r += spacing) {
       ctx.moveTo(x + r, y);
@@ -283,7 +283,7 @@
     tint.addColorStop(1, paint.streamlines[2]);
     ctx.strokeStyle = tint;
     ctx.lineWidth = thumbnail ? .7 : .82;
-    ctx.globalAlpha = thumbnail ? .58 : .45;
+    ctx.globalAlpha = thumbnail ? .58 : paint.streamlineOpacity;
     ctx.beginPath();
     const step = thumbnail ? .74 : .19;
     const segment = thumbnail ? .13 : field.isCustom ? .095 : .072;
@@ -327,7 +327,7 @@
       const color = item.strength > 0 ? paint.positiveLines : paint.negativeLines;
       ctx.strokeStyle = color;
       ctx.lineWidth = thumbnail ? .7 : .85;
-      ctx.globalAlpha = thumbnail ? .59 : .47;
+      ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
       ctx.beginPath();
       if (item.kind === 'source') {
         for (let i = 0; i < (thumbnail ? 10 : 25); i++) {

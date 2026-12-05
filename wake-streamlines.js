@@ -176,10 +176,11 @@
         contourPath = build(field);
         contourField = field;
       }
-      ctx.strokeStyle = VortexTheme.palette.paint.wakeLines;
+      const { wakeLines, streamlineOpacity } = VortexTheme.palette.paint;
+      ctx.strokeStyle = wakeLines;
       ctx.lineWidth = .85;
       ctx.lineJoin = 'round';
-      ctx.globalAlpha = .48;
+      ctx.globalAlpha = streamlineOpacity + .03;
       ctx.stroke(contourPath);
       ctx.globalAlpha = 1;
     }

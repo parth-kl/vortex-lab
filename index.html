@@ -3,22 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07090f">
+  <meta name="theme-color" content="#151617">
   <meta name="description" content="An interactive aerodynamics playground for vortex streets, velocity fields, and potential flow.">
   <title>Vortex Lab — Aerodynamics playground</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=14">
   <script src="equations.js?v=2" defer></script>
   <script src="cylinder-wake-data.js?v=4" defer></script>
   <script src="cylinder-wake.js?v=4" defer></script>
   <script src="obstacle-geometry.js?v=10" defer></script>
   <script src="obstacle-flow.js?v=8" defer></script>
   <script src="flow.js?v=10" defer></script>
-  <script src="theme.js?v=7" defer></script>
-  <script src="wake-streamlines.js?v=7" defer></script>
-  <script src="render.js?v=9" defer></script>
+  <script src="theme.js?v=15" defer></script>
+  <script src="wake-streamlines.js?v=14" defer></script>
+  <script src="render.js?v=14" defer></script>
   <script src="field-equations.js?v=10" defer></script>
   <script src="app.js?v=10" defer></script>
+  <script src="workspace.js?v=1" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,7 +39,7 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </svg>
 
-  <main id="playground">
+  <main id="playground" data-layout="inspector">
     <section class="viewport" aria-labelledby="field-name">
       <div class="plot" id="plot">
         <canvas id="field" aria-label="Interactive flow field. Choose a preset or use the controls to change its layers and parameters." tabindex="0"></canvas>
@@ -46,142 +47,172 @@
       </div>
     </section>
 
+    <aside class="build-dock" id="build-dock" aria-label="Build controls" hidden>
+      <h2 id="build-heading">Build</h2>
+    </aside>
+
     <aside class="controls" aria-label="Flow controls">
-      <h1 id="field-name" class="sr-only">Empty field</h1>
-      <span id="field-type" class="sr-only"></span>
-      <span id="flow-dimension" class="sr-only"></span>
-      <p id="field-description" class="sr-only"></p>
-
-      <div class="history-actions" role="group" aria-label="Edit history">
-        <button class="button" id="undo" type="button" title="Undo edit (Ctrl or ⌘ + Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
-        <button class="button" id="redo" type="button" title="Redo edit (Ctrl or ⌘ + Shift + Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
+      <div class="console-top">
+        <div class="scene-heading">
+          <div class="scene-title">
+            <h1 id="field-name">Empty field</h1>
+            <p id="field-type" class="field-type"></p>
+            <span id="flow-dimension" class="sr-only"></span>
+            <p id="field-description" class="sr-only"></p>
+          </div>
+          <button class="button equation-button" id="equations-open" type="button" aria-haspopup="dialog"><span class="equation-icon" aria-hidden="true">ƒx</span>Enter equations</button>
+        </div>
+        <div class="workspace-tabs" id="workspace-tabs" role="tablist" aria-label="Flow controls">
+          <button type="button" role="tab" id="tab-field" aria-selected="true" aria-controls="panel-field">Field</button>
+          <button type="button" role="tab" id="tab-build" aria-selected="false" aria-controls="panel-build" tabindex="-1">Build</button>
+          <button type="button" role="tab" id="tab-view" aria-selected="false" aria-controls="panel-view" tabindex="-1">View</button>
+        </div>
       </div>
 
-      <div class="field-actions">
-        <button class="button equation-button" id="equations-open" type="button" aria-haspopup="dialog"><span class="equation-icon" aria-hidden="true">ƒx</span>Enter equations</button>
-        <details id="equation-view" class="equation-view">
-          <summary class="button" id="equation-view-open">Flow equation</summary>
-          <pre id="equation-view-content" class="equation-view-content" tabindex="0">u(x, y) = 0
+      <div class="console-body" id="console-body">
+        <div class="workspace-panel" id="panel-field" role="tabpanel" aria-labelledby="tab-field" tabindex="0">
+          <section class="control-section" aria-labelledby="presets-title">
+            <h2 id="presets-title">Presets</h2>
+            <div class="preset-grid" id="presets"></div>
+          </section>
+
+          <div class="control-section" id="parameters" aria-label="Field parameters"></div>
+          <section class="control-section airfoil-controls" id="airfoil-controls" aria-label="Airfoil orientation" hidden>
+            <label class="select-field" id="pitch-target-row" for="pitch-target" hidden>Airfoil
+              <select id="pitch-target"></select>
+            </label>
+            <div class="param">
+              <label for="param-pitch"><span>Airfoil pitch</span><output id="pitch-value" for="param-pitch"></output></label>
+              <input id="param-pitch" type="range" min="-180" max="180" step="0.1" value="0" aria-describedby="pitch-hint">
+            </div>
+            <div class="param angle-readout">
+              <span id="angle-of-attack-label">Angle of attack</span>
+              <output id="angle-of-attack" aria-labelledby="angle-of-attack-label" for="param-angle param-pitch"></output>
+            </div>
+            <p class="obstacle-hint" id="pitch-hint"></p>
+            <p class="obstacle-status" id="pitch-status" role="status" hidden></p>
+          </section>
+        </div>
+        <div class="workspace-panel" id="panel-build" role="tabpanel" aria-labelledby="tab-build" tabindex="0" hidden>
+          <div class="field-actions">
+            <details id="equation-view" class="equation-view">
+              <summary class="button" id="equation-view-open">Flow equation</summary>
+              <pre id="equation-view-content" class="equation-view-content" tabindex="0">u(x, y) = 0
 v(x, y) = 0</pre>
-        </details>
+            </details>
+          </div>
+          <section class="control-section tools-section" aria-labelledby="tools-title">
+            <h2 id="tools-title">Flow elements</h2>
+            <div class="tool-grid" aria-label="Canvas tools">
+              <button class="layer-button tool-button" type="button" data-tool="positive" aria-pressed="false" aria-label="Place counterclockwise vortex" title="Place a counterclockwise vortex"><svg aria-hidden="true"><use href="#plus"/></svg>Vortex</button>
+              <button class="layer-button tool-button" type="button" data-tool="negative" aria-pressed="false" aria-label="Place clockwise vortex" title="Place a clockwise vortex"><svg aria-hidden="true"><use href="#minus"/></svg>Vortex</button>
+              <button class="layer-button tool-button" type="button" data-tool="source" aria-pressed="false" aria-label="Place source" title="Place a source"><svg aria-hidden="true"><use href="#plus"/></svg>Source</button>
+              <button class="layer-button tool-button" type="button" data-tool="sink" aria-pressed="false" aria-label="Place sink" title="Place a sink"><svg aria-hidden="true"><use href="#minus"/></svg>Sink</button>
+              <button class="layer-button tool-button" type="button" data-tool="probe" aria-pressed="true" aria-label="Probe velocity" title="Sample local velocity"><svg aria-hidden="true"><use href="#cursor"/></svg>Probe</button>
+              <button class="layer-button tool-button" type="button" data-tool="remove" aria-pressed="false" title="Tap or click a placed object to remove it"><svg aria-hidden="true"><use href="#close"/></svg>Remove</button>
+            </div>
+            <p id="plot-hint" class="plot-hint">Choose an element, then click the field.</p>
+            <p id="plot-notice" class="plot-notice" hidden></p>
+          </section>
+
+          <details class="control-section obstacle-tools" id="obstacle-tools">
+            <summary class="button">Solid boundaries</summary>
+            <div class="obstacle-controls">
+              <label class="select-field" for="obstacle-mode">Shape
+                <select id="obstacle-mode">
+                  <option value="airfoil">NACA airfoil</option>
+                  <option value="wall">Wall</option>
+                  <option value="draw">Draw outline</option>
+                  <option value="freehand">Freehand outline</option>
+                  <option value="coordinates">Paste coordinates</option>
+                </select>
+              </label>
+              <label data-obstacle-mode="airfoil">NACA code
+                <input id="obstacle-naca" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="2412" autocomplete="off">
+              </label>
+              <label data-obstacle-mode="coordinates" hidden>Outline points
+                <textarea id="obstacle-coordinates" rows="4" maxlength="8192" spellcheck="false" placeholder="1 0&#10;0.5 0.08&#10;0 0&#10;0.5 -0.06" aria-describedby="obstacle-coordinate-hint"></textarea>
+                <span id="obstacle-coordinate-hint" class="obstacle-hint">Paste one ordered outline, one x y pair per line. A .dat name line is optional.</span>
+              </label>
+              <div class="obstacle-fields" data-obstacle-mode="airfoil coordinates">
+                <label>Chord (m)<input id="obstacle-chord" type="number" min="0.2" max="20" step="0.1" value="2"></label>
+                <label>Rotation (° CCW)<input id="obstacle-angle" type="number" min="-180" max="180" step="1" value="0"></label>
+              </div>
+              <label data-obstacle-mode="wall" hidden>Thickness (m)
+                <input id="obstacle-thickness" type="number" min="0.05" max="3" step="0.05" value="0.25">
+              </label>
+              <div class="obstacle-actions">
+                <button class="button obstacle-primary" id="obstacle-start" type="button">Place airfoil</button>
+                <button class="button obstacle-primary" id="obstacle-finish" type="button" hidden>Finish outline</button>
+                <button class="button" id="obstacle-cancel" type="button" hidden>Cancel</button>
+              </div>
+              <p id="obstacle-status" class="obstacle-status" role="status">Choose a shape to place in the field.</p>
+              <p class="obstacle-hint">2D inviscid model. Shows flow turning around the boundary. Viscous drag and wake shedding require a viscous solver.</p>
+              <ul id="obstacle-list" class="obstacle-list" aria-label="Placed solid boundaries"></ul>
+            </div>
+          </details>
+        </div>
+        <div class="workspace-panel" id="panel-view" role="tabpanel" aria-labelledby="tab-view" tabindex="0" hidden>
+          <section class="control-section" aria-labelledby="layers-title">
+            <h2 id="layers-title">Layers</h2>
+            <div class="layer-grid">
+              <button class="layer-button" type="button" data-layer="particles" aria-pressed="false"><svg aria-hidden="true"><use href="#particles"/></svg>Particles</button>
+              <button class="layer-button" type="button" data-layer="streamlines" aria-pressed="true"><svg aria-hidden="true"><use href="#streamlines"/></svg>Streamlines</button>
+              <button class="layer-button" type="button" data-layer="vectors" aria-pressed="false"><svg aria-hidden="true"><use href="#vectors"/></svg>Vectors</button>
+              <button class="layer-button" type="button" data-layer="pressure" aria-pressed="false"><svg aria-hidden="true"><use href="#pressure"/></svg><span id="scalar-label">Speed map</span></button>
+            </div>
+            <div class="plot-legend" id="legend" hidden><span>Speed</span><i></i><span></span></div>
+          </section>
+
+          <details class="control-section appearance" id="appearance">
+            <summary class="button">Appearance</summary>
+            <div class="appearance-controls">
+              <label class="select-field" for="theme-preset">Palette
+                <select id="theme-preset"><option value="carbon">Carbon</option></select>
+              </label>
+              <div class="theme-colors" role="group" aria-label="Theme colors">
+                <label>Background <input type="color" data-theme-color="background" value="#151617"></label>
+                <label>Accent <input type="color" data-theme-color="accent" value="#bfc9c7"></label>
+                <label>Streamlines <input type="color" data-theme-color="streamlines" value="#be86ff"></label>
+                <label>Particles <input type="color" data-theme-color="particles" value="#e3fff4"></label>
+                <label>Vectors <input type="color" data-theme-color="vectors" value="#c7a6ff"></label>
+                <label>Vorticity + <input type="color" data-theme-color="vorticityPositive" value="#ff7899"></label>
+                <label>Vorticity − <input type="color" data-theme-color="vorticityNegative" value="#42e2b9"></label>
+              </div>
+              <button class="button" id="theme-reset" type="button">Reset colors</button>
+            </div>
+          </details>
+          <div class="control-section workspace-options" id="layout-options">
+            <label class="select-field" for="workspace-layout">Panel layout
+              <select id="workspace-layout">
+                <option value="inspector">Right inspector</option>
+                <option value="split">Split panels</option>
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
 
-      <section class="control-section tools-section" aria-labelledby="tools-title">
-        <h2 id="tools-title">Flow elements</h2>
-        <div class="tool-grid" aria-label="Canvas tools">
-          <button class="layer-button tool-button" type="button" data-tool="positive" aria-pressed="false" aria-label="Place counterclockwise vortex" title="Place a counterclockwise vortex"><svg aria-hidden="true"><use href="#plus"/></svg>Vortex</button>
-          <button class="layer-button tool-button" type="button" data-tool="negative" aria-pressed="false" aria-label="Place clockwise vortex" title="Place a clockwise vortex"><svg aria-hidden="true"><use href="#minus"/></svg>Vortex</button>
-          <button class="layer-button tool-button" type="button" data-tool="source" aria-pressed="false" aria-label="Place source" title="Place a source"><svg aria-hidden="true"><use href="#plus"/></svg>Source</button>
-          <button class="layer-button tool-button" type="button" data-tool="sink" aria-pressed="false" aria-label="Place sink" title="Place a sink"><svg aria-hidden="true"><use href="#minus"/></svg>Sink</button>
-          <button class="layer-button tool-button" type="button" data-tool="probe" aria-pressed="true" aria-label="Probe velocity" title="Sample local velocity"><svg aria-hidden="true"><use href="#cursor"/></svg>Probe</button>
-          <button class="layer-button tool-button" type="button" data-tool="remove" aria-pressed="false" title="Tap or click a placed object to remove it"><svg aria-hidden="true"><use href="#close"/></svg>Remove</button>
-        </div>
-        <p id="plot-hint" class="plot-hint">Choose an element, then click the field.</p>
-        <p id="plot-notice" class="plot-notice" hidden></p>
-      </section>
-
-      <details class="control-section obstacle-tools" id="obstacle-tools">
-        <summary class="button">Solid boundaries</summary>
-        <div class="obstacle-controls">
-          <label class="select-field" for="obstacle-mode">Shape
-            <select id="obstacle-mode">
-              <option value="airfoil">NACA airfoil</option>
-              <option value="wall">Wall</option>
-              <option value="draw">Draw outline</option>
-              <option value="freehand">Freehand outline</option>
-              <option value="coordinates">Paste coordinates</option>
-            </select>
-          </label>
-          <label data-obstacle-mode="airfoil">NACA code
-            <input id="obstacle-naca" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="2412" autocomplete="off">
-          </label>
-          <label data-obstacle-mode="coordinates" hidden>Outline points
-            <textarea id="obstacle-coordinates" rows="4" maxlength="8192" spellcheck="false" placeholder="1 0&#10;0.5 0.08&#10;0 0&#10;0.5 -0.06" aria-describedby="obstacle-coordinate-hint"></textarea>
-            <span id="obstacle-coordinate-hint" class="obstacle-hint">Paste one ordered outline, one x y pair per line. A .dat name line is optional.</span>
-          </label>
-          <div class="obstacle-fields" data-obstacle-mode="airfoil coordinates">
-            <label>Chord (m)<input id="obstacle-chord" type="number" min="0.2" max="20" step="0.1" value="2"></label>
-            <label>Rotation (° CCW)<input id="obstacle-angle" type="number" min="-180" max="180" step="1" value="0"></label>
+      <div class="console-footer">
+        <section class="control-section playback" aria-label="Playback controls">
+          <div class="playback-actions">
+            <button class="button play-button" id="play" type="button" title="Play (Space)"><svg aria-hidden="true"><use href="#icon-play"/></svg><span id="play-label">Play</span></button>
+            <button class="button step-button" id="step" type="button" title="Pause and advance 0.25 simulation seconds" aria-label="Step forward 0.25 seconds"><svg aria-hidden="true"><use href="#icon-step"/></svg><span>Step</span></button>
+            <label class="speed-control"><span class="sr-only">Animation rate</span><select id="playback-rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
           </div>
-          <label data-obstacle-mode="wall" hidden>Thickness (m)
-            <input id="obstacle-thickness" type="number" min="0.05" max="3" step="0.05" value="0.25">
-          </label>
-          <div class="obstacle-actions">
-            <button class="button obstacle-primary" id="obstacle-start" type="button">Place airfoil</button>
-            <button class="button obstacle-primary" id="obstacle-finish" type="button" hidden>Finish outline</button>
-            <button class="button" id="obstacle-cancel" type="button" hidden>Cancel</button>
+          <span class="playback-status"><span id="field-status" class="status-dot is-paused" aria-hidden="true"></span><span id="clock" class="sim-clock">0.00 s</span></span>
+        </section>
+        <div class="console-utilities">
+          <div class="history-actions" role="group" aria-label="Edit history">
+            <button class="button" id="undo" type="button" title="Undo edit (Ctrl or ⌘ + Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button>
+            <button class="button" id="redo" type="button" title="Redo edit (Ctrl or ⌘ + Shift + Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>Redo</button>
           </div>
-          <p id="obstacle-status" class="obstacle-status" role="status">Choose a shape to place in the field.</p>
-          <p class="obstacle-hint">2D inviscid model. Shows flow turning around the boundary. Viscous drag and wake shedding require a viscous solver.</p>
-          <ul id="obstacle-list" class="obstacle-list" aria-label="Placed solid boundaries"></ul>
-        </div>
-      </details>
-
-      <section class="control-section playback" aria-label="Playback controls">
-        <div class="playback-actions">
-          <button class="button play-button" id="play" type="button" title="Play (Space)"><svg aria-hidden="true"><use href="#icon-play"/></svg><span id="play-label">Play</span></button>
-          <button class="button step-button" id="step" type="button" title="Pause and advance 0.25 simulation seconds" aria-label="Step forward 0.25 seconds"><svg aria-hidden="true"><use href="#icon-step"/></svg><span>Step</span></button>
-          <label class="speed-control"><span class="sr-only">Animation rate</span><select id="playback-rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
-        </div>
-        <span class="playback-status"><span id="field-status" class="status-dot is-paused" aria-hidden="true"></span><span id="clock" class="sim-clock">0.00 s</span></span>
-      </section>
-
-      <section class="control-section" aria-labelledby="presets-title">
-        <h2 id="presets-title">Presets</h2>
-        <div class="preset-grid" id="presets"></div>
-      </section>
-
-      <div class="control-section" id="parameters" aria-label="Field parameters"></div>
-      <section class="control-section airfoil-controls" id="airfoil-controls" aria-label="Airfoil orientation" hidden>
-        <label class="select-field" id="pitch-target-row" for="pitch-target" hidden>Airfoil
-          <select id="pitch-target"></select>
-        </label>
-        <div class="param">
-          <label for="param-pitch"><span>Airfoil pitch</span><output id="pitch-value" for="param-pitch"></output></label>
-          <input id="param-pitch" type="range" min="-180" max="180" step="0.1" value="0" aria-describedby="pitch-hint">
-        </div>
-        <div class="param angle-readout">
-          <span id="angle-of-attack-label">Angle of attack</span>
-          <output id="angle-of-attack" aria-labelledby="angle-of-attack-label" for="param-angle param-pitch"></output>
-        </div>
-        <p class="obstacle-hint" id="pitch-hint"></p>
-        <p class="obstacle-status" id="pitch-status" role="status" hidden></p>
-      </section>
-
-      <section class="control-section" aria-labelledby="layers-title">
-        <h2 id="layers-title">Layers</h2>
-        <div class="layer-grid">
-          <button class="layer-button" type="button" data-layer="particles" aria-pressed="false"><svg aria-hidden="true"><use href="#particles"/></svg>Particles</button>
-          <button class="layer-button" type="button" data-layer="streamlines" aria-pressed="true"><svg aria-hidden="true"><use href="#streamlines"/></svg>Streamlines</button>
-          <button class="layer-button" type="button" data-layer="vectors" aria-pressed="false"><svg aria-hidden="true"><use href="#vectors"/></svg>Vectors</button>
-          <button class="layer-button" type="button" data-layer="pressure" aria-pressed="false"><svg aria-hidden="true"><use href="#pressure"/></svg><span id="scalar-label">Speed map</span></button>
-        </div>
-        <div class="plot-legend" id="legend" hidden><span>Speed</span><i></i><span></span></div>
-      </section>
-
-      <details class="control-section appearance" id="appearance">
-        <summary class="button">Appearance</summary>
-        <div class="appearance-controls">
-          <label class="select-field" for="theme-preset">Palette
-            <select id="theme-preset"><option value="midnight">Midnight</option></select>
-          </label>
-          <div class="theme-colors" role="group" aria-label="Theme colors">
-            <label>Background <input type="color" data-theme-color="background" value="#07090f"></label>
-            <label>Accent <input type="color" data-theme-color="accent" value="#efb775"></label>
-            <label>Streamlines <input type="color" data-theme-color="streamlines" value="#b0c4ce"></label>
-            <label>Particles <input type="color" data-theme-color="particles" value="#a2cfd2"></label>
-            <label>Vectors <input type="color" data-theme-color="vectors" value="#a2cfd2"></label>
-            <label>Vorticity + <input type="color" data-theme-color="vorticityPositive" value="#f69a41"></label>
-            <label>Vorticity − <input type="color" data-theme-color="vorticityNegative" value="#1bbccf"></label>
+          <div class="control-section utilities" aria-label="Field utilities">
+            <button class="button" id="reset" type="button" title="Reset field (R)"><svg aria-hidden="true"><use href="#icon-reset"/></svg>Reset</button>
+            <button class="button" id="notes-open" type="button" aria-label="Flow notes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"/></svg>Notes</button>
+            <button class="button" id="export" type="button" aria-label="Export PNG"><svg aria-hidden="true"><use href="#download"/></svg>PNG</button>
           </div>
-          <button class="button" id="theme-reset" type="button">Reset colors</button>
         </div>
-      </details>
-
-      <div class="control-section utilities" aria-label="Field utilities">
-        <button class="button" id="reset" type="button" title="Reset field (R)"><svg aria-hidden="true"><use href="#icon-reset"/></svg>Reset</button>
-        <button class="button" id="notes-open" type="button" aria-label="Flow notes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"/></svg>Notes</button>
-        <button class="button" id="export" type="button" aria-label="Export PNG"><svg aria-hidden="true"><use href="#download"/></svg>PNG</button>
       </div>
     </aside>
   </main>
