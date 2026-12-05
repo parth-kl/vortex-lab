@@ -4,6 +4,7 @@
   const $ = selector => document.querySelector(selector);
   const canvas = $('#field');
   const plot = $('#plot');
+  const vectorColor = $('#vector-color');
   const renderer = VortexPlot.createRenderer(canvas);
   const layers = { particles: true, streamlines: true, vectors: false, pressure: false };
   const defaultLayers = { ...layers };
@@ -120,13 +121,23 @@
   function updateLegend() {
     const pressure = field.pressure && layers.pressure;
     const vorticity = field.isWake && layers.pressure;
+    const flow = hasFlow();
+    const speedRange = `0–${limit().toFixed(1)} m/s`;
     $('#scalar-label').textContent = field.isWake ? 'Vorticity' : field.pressure ? 'Pressure' : 'Speed map';
     const legend = $('#legend');
-    legend.hidden = !hasFlow() || (!layers.particles && !layers.vectors && !layers.pressure);
+    legend.hidden = !flow || (!layers.particles && !layers.pressure);
     legend.classList.toggle('is-pressure', pressure);
     legend.classList.toggle('is-vorticity', vorticity);
     legend.firstElementChild.textContent = vorticity ? 'Vorticity' : pressure ? 'Cp' : 'Speed';
-    legend.lastElementChild.textContent = vorticity ? '− / +' : pressure ? '−4 to +1' : `0–${limit().toFixed(1)} m/s`;
+    legend.lastElementChild.textContent = vorticity ? '− / +' : pressure ? '−4 to +1' : speedRange;
+
+    $('#vector-controls').hidden = !layers.vectors;
+    const direction = vectorColor.value === 'direction';
+    const vectorKey = $('#vector-speed-key');
+    vectorKey.hidden = !flow || direction;
+    vectorKey.classList.toggle('is-theme-vectors', vectorColor.value === 'theme');
+    $('#vector-speed-range').textContent = speedRange;
+    $('#vector-direction-key').hidden = !flow || !direction;
   }
 
   function advanceTime(dt) {
@@ -152,7 +163,7 @@
     const timedLayers = layers.vectors || (!field.isWake && (layers.pressure || layers.streamlines));
     if (dirty || (dt > 0 && dynamicField() && timedLayers && now - lastContours >= (layers.streamlines || layers.pressure ? 150 : 80))) {
       if (dirty && $('#equation-view').open) updateEquationView();
-      renderer.plotField(field, layers, limit());
+      renderer.plotField(field, layers, limit(), vectorColor.value);
       lastContours = now;
       updateLegend();
       dirty = false;
@@ -862,6 +873,10 @@
     });
   }
 
+  vectorColor.addEventListener('change', () => {
+    dirty = true;
+    queue();
+  });
   for (const button of document.querySelectorAll('[data-layer]')) {
     button.addEventListener('click', () => {
       const layer = button.dataset.layer;

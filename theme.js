@@ -3,7 +3,7 @@
   const keys = ['background', 'accent', 'streamlines', 'particles', 'vectors', 'vorticityPositive', 'vorticityNegative'];
   const defaultPreset = 'carbon';
   const presets = new Map([
-    ['carbon', { name: 'Carbon', colors: ['#151617', '#bfc9c7', '#be86ff', '#e3fff4', '#c7a6ff', '#ff7899', '#42e2b9'] }],
+    ['carbon', { name: 'Carbon', colors: ['#151617', '#bfc9c7', '#0000ff', '#e3fff4', '#c7a6ff', '#ff7899', '#42e2b9'] }],
     ['drafting', { name: 'Drafting Paper', colors: ['#efede6', '#744531', '#4a544f', '#283c34', '#42554d', '#98483c', '#376c67'] }],
     ['sage', { name: 'Sage', colors: ['#121411', '#b8c5a5', '#a2afa3', '#d2dbcf', '#aab9ae', '#83aa98', '#d3a7af'] }],
     ['midnight', { name: 'Midnight', colors: ['#07090f', '#efb775', '#a3dbe0', '#bce8e0', '#a2cfd2', '#f69a41', '#1bbccf'] }],
@@ -88,7 +88,8 @@
     const plotBase = defaultBackground ? '#0a111b' : mix(edgeBase, foreground, .028);
     const plotGlint = defaultBackground ? '#0b1520' : mix(edgeBase, foreground, .053);
     const guides = defaultBackground ? '#8294a8' : readable(mix(text, plotBase, .31), plotBase, 3);
-    const streams = readable(colors.streamlines, plotGlint, 3.5);
+    const pureBlue = colors.streamlines === '#0000ff';
+    const streams = pureBlue ? colors.streamlines : readable(colors.streamlines, plotGlint, 3.5);
     const particles = readable(colors.particles, plotGlint, 4.2);
     const vectors = readable(colors.vectors, plotGlint, 4.2);
     const positive = readable(colors.vorticityPositive, plotGlint, 3.5);
@@ -100,6 +101,16 @@
       mix(particles, plotBase, .87), mix(particles, plotBase, .56), mix(particles, plotBase, .28), particles,
     ];
     const pressureMap = defaultPositive && defaultNegative ? originalPressureMap : [positive, mix(positive, plotBase, .56), mix(negative, plotBase, .55), negative];
+    const vectorRamp = defaultBackground && colors.vectors === midnight[4] ? originalSpeed : speedRamp(vectors, plotBase, foreground);
+    const [slow, medium, fast] = isLight ? ['#3d7382', '#6454a3', '#873c69'] : ['#559bb2', '#b29dff', '#ffb3cb'];
+    const vectorSpeedRamp = [slow, mix(slow, medium, 1 / 3), mix(slow, medium, 2 / 3), medium,
+      mix(medium, fast, 1 / 3), mix(medium, fast, 2 / 3), fast];
+    const vectorDirection = {
+      right: readable('#55dcc0', plotGlint, 4.2),
+      up: readable('#a695fc', plotGlint, 4.2),
+      left: readable('#f17ca5', plotGlint, 4.2),
+      down: readable('#f0bf74', plotGlint, 4.2),
+    };
 
     return {
       colors,
@@ -117,6 +128,10 @@
         '--theme-streamlines': streams,
         '--theme-particles': particles,
         '--theme-vectors': vectors,
+        '--vector-speed-low': slow, '--vector-speed-mid': medium, '--vector-speed-high': fast,
+        '--vector-tint-low': vectorRamp[0], '--vector-tint-mid': vectorRamp[3], '--vector-tint-high': vectorRamp[6],
+        '--vector-right': vectorDirection.right, '--vector-up': vectorDirection.up,
+        '--vector-left': vectorDirection.left, '--vector-down': vectorDirection.down,
         '--theme-vorticity-positive': positive,
         '--theme-vorticity-negative': negative,
         '--speed-low': speedMap[0], '--speed-mid': speedMap[2], '--speed-high': speedMap[3],
@@ -132,11 +147,13 @@
         axisLabels: guides,
         axisUnits: defaultBackground ? '#9bacbb' : text,
         pointer: defaultBackground && colors.accent === midnight[1] ? '#edbc87' : accent,
-        streamlines: defaultStreams ? ['#78929e', '#9fb1b8', '#a3dbe0'] : [mix(streams, plotBase, .22), streams, mix(streams, foreground, .19)],
-        streamlineOpacity: quietGrid ? .66 : .45,
+        streamlines: pureBlue ? [streams, streams, streams]
+          : defaultStreams ? ['#78929e', '#9fb1b8', '#a3dbe0'] : [mix(streams, plotBase, .22), streams, mix(streams, foreground, .19)],
+        streamlineOpacity: pureBlue ? .95 : quietGrid ? .66 : .45,
+        streamlineWidth: pureBlue ? 1.08 : .82,
         wakeLines: defaultStreams ? '#b0c4ce' : streams,
-        positiveLines: defaultStreams && defaultPositive ? '#ebbc94' : mix(streams, positive, .48),
-        negativeLines: defaultStreams && defaultNegative ? '#8bdeea' : mix(streams, negative, .48),
+        positiveLines: pureBlue ? streams : defaultStreams && defaultPositive ? '#ebbc94' : mix(streams, positive, .48),
+        negativeLines: pureBlue ? streams : defaultStreams && defaultNegative ? '#8bdeea' : mix(streams, negative, .48),
         positiveVorticity: rgb(positive),
         negativeVorticity: rgb(negative),
         positiveGlow: defaultPositive ? [124, 103, 70] : rgb(positive),
@@ -147,7 +164,9 @@
         markerFill: defaultBackground ? '#0d1620' : surface,
         particleRamp: defaultBackground && colors.particles === midnight[3] ? originalSpeed : speedRamp(particles, plotBase, foreground),
         particleHighlight: defaultBackground && colors.particles === midnight[3] ? '#e3f1f4' : mix(particles, foreground, .60),
-        vectorRamp: defaultBackground && colors.vectors === midnight[4] ? originalSpeed : speedRamp(vectors, plotBase, foreground),
+        vectorRamp,
+        vectorSpeedRamp,
+        vectorDirection,
         speedMap: speedMap.map(rgb),
         pressureMap: pressureMap.map(rgb),
         body: defaultBackground ? ['#394852', '#23313b', '#111c26'] : [mix(plotBase, foreground, .28), mix(plotBase, foreground, .18), mix(plotBase, foreground, .10)],

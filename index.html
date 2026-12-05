@@ -7,18 +7,18 @@
   <meta name="description" content="An interactive aerodynamics playground for vortex streets, velocity fields, and potential flow.">
   <title>Vortex Lab — Aerodynamics playground</title>
   <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script src="equations.js?v=2" defer></script>
   <script src="cylinder-wake-data.js?v=4" defer></script>
   <script src="cylinder-wake.js?v=4" defer></script>
   <script src="obstacle-geometry.js?v=10" defer></script>
   <script src="obstacle-flow.js?v=8" defer></script>
   <script src="flow.js?v=10" defer></script>
-  <script src="theme.js?v=15" defer></script>
-  <script src="wake-streamlines.js?v=14" defer></script>
-  <script src="render.js?v=14" defer></script>
+  <script src="theme.js?v=16" defer></script>
+  <script src="wake-streamlines.js?v=16" defer></script>
+  <script src="render.js?v=16" defer></script>
   <script src="field-equations.js?v=10" defer></script>
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=16" defer></script>
   <script src="workspace.js?v=1" defer></script>
 </head>
 <body>
@@ -162,6 +162,22 @@ v(x, y) = 0</pre>
               <button class="layer-button" type="button" data-layer="pressure" aria-pressed="false"><svg aria-hidden="true"><use href="#pressure"/></svg><span id="scalar-label">Speed map</span></button>
             </div>
             <div class="plot-legend" id="legend" hidden><span>Speed</span><i></i><span></span></div>
+            <div class="vector-controls" id="vector-controls" hidden>
+              <label class="select-field" for="vector-color">Vector color
+                <select id="vector-color">
+                  <option value="speed">Speed</option>
+                  <option value="direction">Direction</option>
+                  <option value="theme">Theme tint</option>
+                </select>
+              </label>
+              <div class="plot-legend" id="vector-speed-key" hidden><span>Vector speed</span><i aria-hidden="true"></i><span id="vector-speed-range"></span></div>
+              <div class="plot-legend vector-directions" id="vector-direction-key" role="group" aria-label="Vector direction key" hidden>
+                <span><b aria-hidden="true">→</b> +x</span>
+                <span><b aria-hidden="true">↑</b> +y</span>
+                <span><b aria-hidden="true">←</b> −x</span>
+                <span><b aria-hidden="true">↓</b> −y</span>
+              </div>
+            </div>
           </section>
 
           <details class="control-section appearance" id="appearance">
@@ -173,9 +189,9 @@ v(x, y) = 0</pre>
               <div class="theme-colors" role="group" aria-label="Theme colors">
                 <label>Background <input type="color" data-theme-color="background" value="#151617"></label>
                 <label>Accent <input type="color" data-theme-color="accent" value="#bfc9c7"></label>
-                <label>Streamlines <input type="color" data-theme-color="streamlines" value="#be86ff"></label>
+                <label>Streamlines <input type="color" data-theme-color="streamlines" value="#0000ff"></label>
                 <label>Particles <input type="color" data-theme-color="particles" value="#e3fff4"></label>
-                <label>Vectors <input type="color" data-theme-color="vectors" value="#c7a6ff"></label>
+                <label>Vector tint <input type="color" data-theme-color="vectors" value="#c7a6ff"></label>
                 <label>Vorticity + <input type="color" data-theme-color="vorticityPositive" value="#ff7899"></label>
                 <label>Vorticity − <input type="color" data-theme-color="vorticityNegative" value="#42e2b9"></label>
               </div>

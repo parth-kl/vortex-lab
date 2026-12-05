@@ -176,9 +176,9 @@
         contourPath = build(field);
         contourField = field;
       }
-      const { wakeLines, streamlineOpacity } = VortexTheme.palette.paint;
+      const { wakeLines, streamlineOpacity, streamlineWidth } = VortexTheme.palette.paint;
       ctx.strokeStyle = wakeLines;
-      ctx.lineWidth = .85;
+      ctx.lineWidth = streamlineWidth + .03;
       ctx.lineJoin = 'round';
       ctx.globalAlpha = streamlineOpacity + .03;
       ctx.stroke(contourPath);

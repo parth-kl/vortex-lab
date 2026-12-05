@@ -252,7 +252,7 @@
     const nearest = Math.hypot(Math.max(view.left - x, x - view.right, 0), Math.max(view.top - y, y - view.bottom, 0));
     const farthest = Math.hypot(Math.max(Math.abs(x - view.left), Math.abs(x - view.right)), Math.max(Math.abs(y - view.top), Math.abs(y - view.bottom)));
     ctx.strokeStyle = vortex.strength > 0 ? paint.positiveLines : paint.negativeLines;
-    ctx.lineWidth = thumbnail ? .65 : .85;
+    ctx.lineWidth = thumbnail ? .65 : paint.streamlineWidth + .03;
     ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
     ctx.beginPath();
     for (let r = Math.max(spacing, Math.ceil(nearest / spacing) * spacing); r <= farthest; r += spacing) {
@@ -282,7 +282,7 @@
     tint.addColorStop(.39, paint.streamlines[1]);
     tint.addColorStop(1, paint.streamlines[2]);
     ctx.strokeStyle = tint;
-    ctx.lineWidth = thumbnail ? .7 : .82;
+    ctx.lineWidth = thumbnail ? .7 : paint.streamlineWidth;
     ctx.globalAlpha = thumbnail ? .58 : paint.streamlineOpacity;
     ctx.beginPath();
     const step = thumbnail ? .74 : .19;
@@ -326,7 +326,7 @@
       if (Math.abs(item.strength) < .4 || Math.abs(item.x) > xMax + 1) continue;
       const color = item.strength > 0 ? paint.positiveLines : paint.negativeLines;
       ctx.strokeStyle = color;
-      ctx.lineWidth = thumbnail ? .7 : .85;
+      ctx.lineWidth = thumbnail ? .7 : paint.streamlineWidth + .03;
       ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
       ctx.beginPath();
       if (item.kind === 'source') {
@@ -350,9 +350,10 @@
     ctx.globalAlpha = 1;
   }
 
-  function arrows(ctx, view, field, limit) {
+  function arrows(ctx, view, field, limit, colorMode) {
     const spacing = view.width < 500 ? 27 : 35;
-    const colors = VortexTheme.palette.paint.vectorRamp;
+    const { vectorRamp, vectorSpeedRamp, vectorDirection } = VortexTheme.palette.paint;
+    const colors = colorMode === 'theme' ? vectorRamp : vectorSpeedRamp;
     for (let py = view.top + spacing / 2; py < view.bottom; py += spacing) {
       for (let px = view.left + spacing / 2; px < view.right; px += spacing) {
         const { x, y } = view.toWorld(px, py);
@@ -369,7 +370,13 @@
         const hx = px + u * length * .5;
         const hy = py + v * length * .5;
         const head = Math.min(5, length * .36);
-        ctx.strokeStyle = colors[Math.round(t * (colors.length - 1))];
+        if (colorMode === 'direction') {
+          // Screen y is inverted. Use world components to label upward flow +y.
+          const direction = Math.abs(u) >= Math.abs(v) ? (u >= 0 ? 'right' : 'left') : (v < 0 ? 'up' : 'down');
+          ctx.strokeStyle = vectorDirection[direction];
+        } else {
+          ctx.strokeStyle = colors[Math.round(t * (colors.length - 1))];
+        }
         ctx.globalAlpha = .84;
         ctx.beginPath();
         ctx.moveTo(px - u * length * .5, py - v * length * .5);
@@ -475,7 +482,7 @@
     }
   }
 
-  function paintLayers(ctx, view, field, layers, limit) {
+  function paintLayers(ctx, view, field, layers, limit, vectorColorMode) {
     ctx.clearRect(0, 0, view.width, view.height);
     ctx.save();
     clip(ctx, view);
@@ -485,7 +492,7 @@
       const traced = field.isCustom && !field.obstacles?.length ? { ...field, velocity: sampleGrid(view, field) } : field;
       streamlines(ctx, view, traced);
     }
-    if (layers.vectors) arrows(ctx, view, field, limit);
+    if (layers.vectors) arrows(ctx, view, field, limit, vectorColorMode);
     ctx.restore();
   }
 
@@ -539,9 +546,9 @@
       return sampled;
     }
 
-    function plotField(field, layers, limit) {
+    function plotField(field, layers, limit, vectorColorMode) {
       const needsSamples = field.obstacles?.length && (layers.streamlines || layers.pressure || layers.vectors);
-      paintLayers(contours, view, needsSamples ? sampledField(field) : field, layers, limit);
+      paintLayers(contours, view, needsSamples ? sampledField(field) : field, layers, limit, vectorColorMode);
     }
 
     function replant(p, field, everywhere) {

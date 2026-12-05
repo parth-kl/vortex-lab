@@ -281,6 +281,22 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border: 0; bo
 .plot-legend i { display: block; flex: none; width: 39px; height: 2px; background: linear-gradient(90deg, var(--speed-low), var(--speed-mid), var(--speed-high)); }
 .plot-legend.is-pressure i { background: linear-gradient(90deg, var(--pressure-low), var(--pressure-mid), var(--pressure-high)); }
 .plot-legend.is-vorticity i { background: linear-gradient(90deg, var(--theme-vorticity-negative), var(--surface), var(--theme-vorticity-positive)); }
+.vector-controls { margin-top: 10px; }
+.vector-controls .select-field select { width: 52%; }
+#vector-speed-key i {
+  width: 48px;
+  background: linear-gradient(90deg, var(--vector-speed-low), var(--vector-speed-mid), var(--vector-speed-high));
+}
+#vector-speed-key.is-theme-vectors i {
+  background: linear-gradient(90deg, var(--vector-tint-low), var(--vector-tint-mid), var(--vector-tint-high));
+}
+.vector-directions { gap: 6px 12px; }
+.vector-directions span { white-space: nowrap; }
+.vector-directions b { font-size: .9375rem; }
+.vector-directions span:nth-child(1) b { color: var(--vector-right); }
+.vector-directions span:nth-child(2) b { color: var(--vector-up); }
+.vector-directions span:nth-child(3) b { color: var(--vector-left); }
+.vector-directions span:nth-child(4) b { color: var(--vector-down); }
 .appearance-controls { display: grid; gap: 9px; padding-top: 10px; }
 .appearance-controls > label { align-items: stretch; }
 .appearance-controls .select-field { display: grid; gap: 5px; }
