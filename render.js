@@ -496,7 +496,7 @@
     ctx.restore();
   }
 
-  function createRenderer(canvas) {
+  function createRenderer(canvas, random01 = Math.random) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const base = plane();
     const fieldImage = plane();
@@ -556,13 +556,13 @@
     }
 
     function replant(p, field, everywhere) {
-      const random = () => Math.random() * 2 - 1;
+      const random = () => random01() * 2 - 1;
       p.x = random() * view.xMax;
       p.y = random() * view.yMax;
-      if (!everywhere && Math.random() < .66 && field.freestream > .35) {
+      if (!everywhere && random01() < .66 && field.freestream > .35) {
         const test = field.velocity(p.x, p.y, sample);
-        if (Math.abs(test[0]) > Math.abs(test[1])) p.x = -Math.sign(test[0]) * (view.xMax - Math.random() * .38);
-        else p.y = -Math.sign(test[1]) * (view.yMax - Math.random() * .38);
+        if (Math.abs(test[0]) > Math.abs(test[1])) p.x = -Math.sign(test[0]) * (view.xMax - random01() * .38);
+        else p.y = -Math.sign(test[1]) * (view.yMax - random01() * .38);
       }
       if (field.body && field.inside(p.x, p.y, .03)) p.x = field.body.x - field.body.radius - .08;
       if (field.obstacles?.length) {
@@ -571,8 +571,8 @@
           p.y = random() * view.yMax;
         }
       }
-      p.life = 1.35 + Math.random() * 6.8;
-      p.light = .28 + Math.random() * .72;
+      p.life = 1.35 + random01() * 6.8;
+      p.light = .28 + random01() * .72;
     }
 
     function advance(field, count, dt, limit, fieldAtTime) {
@@ -582,7 +582,7 @@
       while (particles.length < count) {
         const p = {};
         replant(p, field, true);
-        p.life *= Math.random();
+        p.life *= random01();
         particles.push(p);
       }
 

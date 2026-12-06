@@ -5,8 +5,19 @@
   const canvas = $('#field');
   const plot = $('#plot');
   const vectorColor = $('#vector-color');
-  const gifButton = $('#export-gif');
+  const animationButton = $('#animation-export');
+  const animationCancel = $('#animation-cancel');
+  const animationFormat = $('#animation-format');
+  const animationResolution = $('#animation-resolution');
+  const animationFps = $('#gif-fps');
+  const animationDuration = $('#animation-duration');
+  const animationQuality = $('#animation-quality');
+  const animationProgress = $('#animation-progress');
+  const animationHint = $('#animation-hint');
   const gifStatus = $('#gif-status');
+  const animationInputs = [animationFormat, animationResolution, animationFps, animationDuration, animationQuality];
+  let exportController;
+  let losslessWebP = false;
   const streamlineWidth = $('#streamline-width');
   const streamlineWidthValue = $('#streamline-width-value');
   const streamlineWidthStorageKey = 'vortex-lab.streamline-width.v1';
@@ -29,7 +40,7 @@
   let field;
   let tool = 'probe';
   let playing = false;
-  let exportingGif = false;
+  let exportingAnimation = false;
   let playbackRequested = true;
   let rate = 1;
   let pointer;
@@ -227,6 +238,33 @@
     queue();
   }
 
+  function setExportControlsDisabled(disabled) {
+    animationButton.disabled = disabled;
+    for (const input of animationInputs) input.disabled = exportingAnimation;
+    animationCancel.hidden = !exportingAnimation;
+  }
+
+  function updateAnimationOptions() {
+    const format = animationFormat.value;
+    const height = Number(animationResolution.value), fps = Number(animationFps.value);
+    const duration = Number(animationDuration.value), width = Math.round(height * 16 / 9);
+    const lossless = animationQuality.querySelector('[value="lossless"]');
+    lossless.disabled = format !== 'webp' || !losslessWebP;
+    if (lossless.disabled && animationQuality.value === 'lossless') animationQuality.value = 'high';
+    animationButton.textContent = `Export ${format === 'webp' ? 'WebP' : format === 'webm' ? 'WebM' : 'GIF'}`;
+    $('#animation-spec').textContent = `${width} × ${height} · ${fps * duration} frames`;
+    const notes = [];
+    if (format === 'gif') {
+      notes.push('256 colors maximum. GIF loops automatically.');
+      if (fps === 60) notes.push('10/20 ms delays can stutter in browsers; 50 FPS is smoother.');
+    } else if (format === 'webp') {
+      notes.push('Full-color, infinitely looping image; ideal for README demos.');
+      if (!losslessWebP) notes.push('Lossless encoding unavailable in this browser.');
+    } else notes.push('Frame-by-frame VP9/VP8 video. Loop using the video player or HTML loop attribute.');
+    if (height >= 1440 || fps * duration >= 300 || (format !== 'webm' && height >= 1080)) notes.push('Large export: reduce quality, duration or resolution if needed.');
+    animationHint.textContent = notes.join(' ');
+  }
+
   function updatePlaybackControls() {
     const available = hasFlow();
     if (!available) playbackRequested = true;
@@ -237,7 +275,7 @@
     const action = playing ? 'Pause' : 'Play';
     $('#play').disabled = !available;
     $('#step').disabled = !available;
-    gifButton.disabled = !available || exportingGif;
+    setExportControlsDisabled(!available || exportingAnimation);
     $('#play use').setAttribute('href', playing ? '#icon-pause' : '#icon-play');
     $('#play-label').textContent = action;
     $('#play').title = available ? `${action} (Space)` : 'Place an element or load a preset to start automatically';
@@ -889,53 +927,67 @@
     }, 'image/png');
   }
 
-  async function downloadGif() {
-    if (exportingGif || !view || !hasFlow()) return;
-    exportingGif = true;
-    gifButton.disabled = true;
+  async function downloadAnimation() {
+    if (exportingAnimation || !view || !hasFlow()) return;
+    exportingAnimation = true;
+    exportController = new AbortController();
+    setExportControlsDisabled(true);
+    const format = animationFormat.value;
+    const framesPerSecond = Number(animationFps.value);
+    const durationSeconds = Number(animationDuration.value);
+    const height = Number(animationResolution.value);
+    const quality = animationQuality.value;
+    const label = format === 'webp' ? 'WebP' : format === 'webm' ? 'WebM' : 'GIF';
     gifStatus.hidden = false;
-    gifStatus.textContent = 'Preparing GIF…';
+    gifStatus.textContent = `Preparing ${label}…`;
+    animationProgress.hidden = false;
+    animationProgress.max = framesPerSecond * durationSeconds;
+    animationProgress.value = 0;
     try {
       const simulation = snapshot();
       const output = document.createElement('canvas');
-      const exportRenderer = VortexPlot.createRenderer(output);
-      const { width, height } = view;
-      simulation.view = exportRenderer.resize(width, height, Math.min(1, 800 / Math.max(width, height)));
+      // Fixed 16:9 logical framing, with every vector layer drawn directly at the selected pixel resolution.
+      // A local PRNG makes particle initialization and respawning repeatable without affecting the live view.
+      let seed = 0x9e3779b9;
+      const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+      const exportRenderer = VortexPlot.createRenderer(output, random);
+      simulation.view = exportRenderer.resize(1152, 648, height / 648);
       simulation.renderer = exportRenderer;
       simulation.field = fieldFor(simulation.scene, simulation.view);
       exportRenderer.setStreamlineScale(streamlineWidth.valueAsNumber / 100);
-      const exportRate = rate;
-      const speedLimit = limit();
-      const vectorColorMode = vectorColor.value;
+      const exportRate = rate, speedLimit = limit(), vectorColorMode = vectorColor.value;
       const palette = VortexTheme.palette;
-      const animateContours = (simulation.field.isWake || simulation.scene.equation?.dynamic) &&
-        animatedLayers(simulation.field, simulation.layers);
-      const interval = contourInterval(simulation.layers);
-      let drawnAt = -Infinity;
+      const animateContours = (simulation.field.isWake || simulation.scene.equation?.dynamic) && animatedLayers(simulation.field, simulation.layers);
       if (simulation.layers.particles) {
         for (let i = 0; i < 11; i++) exportRenderer.advance(simulation.field, simulation.scene.params.count, .022, speedLimit);
       }
-      const gif = await VortexGif.encode(output, (frame, fps) => {
-        if (VortexTheme.palette !== palette) throw new Error('The theme changed. Export the GIF again with the new colors.');
+      let mode = '';
+      const draw = (frame, fps) => {
+        if (VortexTheme.palette !== palette) throw new Error('The theme changed. Export again with the new colors.');
         if (frame) simulation.field = advanceFlow(simulation, exportRate / fps, speedLimit);
-        const now = frame * 1000 / fps;
-        if (!frame || (animateContours && now - drawnAt >= interval)) {
-          exportRenderer.plotField(simulation.field, simulation.layers, speedLimit, vectorColorMode);
-          drawnAt = now;
-        }
+        if (!frame || animateContours) exportRenderer.plotField(simulation.field, simulation.layers, speedLimit, vectorColorMode);
         exportRenderer.compose(simulation.field, simulation.layers);
-      }, (done, total) => {
-        if (done === total) gifStatus.textContent = 'Finishing GIF…';
-        else if (done === 1 || done % 6 === 0) gifStatus.textContent = `Rendering GIF ${done}/${total}…`;
-      });
-      saveFile(gif, `vortex-lab-${simulation.scene.preset.id}.gif`);
-      gifStatus.hidden = true;
-      announce('GIF ready.');
+      };
+      const progress = (done, total) => {
+        animationProgress.value = done;
+        if (done === total) gifStatus.textContent = `Finishing ${label}…`;
+        else if (done === 1 || done % 6 === 0) gifStatus.textContent = `Rendering ${label} ${done}/${total}${mode ? ' · ' + mode : ''}…`;
+      };
+      const encode = format === 'gif' ? VortexGif.encode : format === 'webp' ? VortexAnimation.encodeWebP : VortexAnimation.encodeWebM;
+      const blob = await encode(output, draw, progress, { framesPerSecond, durationSeconds, quality, signal: exportController.signal, onMode: value => { mode = value; } });
+      if (exportController.signal.aborted) throw new DOMException('Export cancelled.', 'AbortError');
+      const name = (animationButton.dataset.exportName || simulation.scene.preset.id).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60);
+      saveFile(blob, `vortex-lab-${name}-${height}p-${framesPerSecond}fps-${durationSeconds}s.${format}`);
+      gifStatus.textContent = `${label} ready · ${(blob.size / 1048576).toFixed(1)} MiB${mode ? ' · ' + mode : ''}`;
+      announce(`${label} ready.`);
     } catch (error) {
-      gifStatus.textContent = error.message || 'The GIF could not be created.';
+      gifStatus.textContent = error.name === 'AbortError' ? 'Export cancelled.' : error.message || 'The animation could not be created.';
     } finally {
-      exportingGif = false;
-      gifButton.disabled = !hasFlow();
+      exportingAnimation = false;
+      exportController = undefined;
+      delete animationButton.dataset.exportName;
+      animationProgress.hidden = true;
+      setExportControlsDisabled(!hasFlow());
     }
   }
 
@@ -1123,7 +1175,15 @@
   });
   $('#playback-rate').addEventListener('change', event => { rate = Number(event.target.value); });
   $('#export').addEventListener('click', download);
-  gifButton.addEventListener('click', downloadGif);
+  animationButton.addEventListener('click', downloadAnimation);
+  animationCancel.addEventListener('click', () => exportController?.abort());
+  for (const input of animationInputs) input.addEventListener('change', updateAnimationOptions);
+  animationFormat.addEventListener('change', () => {
+    if (animationFormat.value === 'gif' && animationFps.value === '60') animationFps.value = '50';
+    updateAnimationOptions();
+  });
+  updateAnimationOptions();
+  VortexAnimation.supportsLosslessWebP().then(supported => { losslessWebP = supported; updateAnimationOptions(); });
   $('#notes-open').addEventListener('click', () => $('#notes').showModal());
   $('#notes').addEventListener('click', event => {
     if (event.target === $('#notes')) $('#notes').close();

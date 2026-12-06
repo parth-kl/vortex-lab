@@ -7,7 +7,7 @@
   <meta name="description" content="An interactive aerodynamics playground for vortex streets, velocity fields, and potential flow.">
   <title>Vortex Lab — Aerodynamics playground</title>
   <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=19">
   <script src="equations.js?v=2" defer></script>
   <script src="cylinder-wake-data.js?v=4" defer></script>
   <script src="cylinder-wake.js?v=4" defer></script>
@@ -16,10 +16,11 @@
   <script src="flow.js?v=10" defer></script>
   <script src="theme.js?v=18" defer></script>
   <script src="wake-streamlines.js?v=19" defer></script>
-  <script src="render.js?v=20" defer></script>
+  <script src="render.js?v=21" defer></script>
   <script src="field-equations.js?v=10" defer></script>
-  <script src="gif-export.js?v=1" defer></script>
-  <script src="app.js?v=20" defer></script>
+  <script src="gif-export.js?v=3" defer></script>
+  <script src="animation-export.js?v=1" defer></script>
+  <script src="app.js?v=22" defer></script>
   <script src="workspace.js?v=1" defer></script>
 </head>
 <body>
@@ -232,10 +233,23 @@ v(x, y) = 0</pre>
             <button class="button" id="reset" type="button" title="Reset field (R)"><svg aria-hidden="true"><use href="#icon-reset"/></svg>Reset</button>
             <button class="button" id="notes-open" type="button" aria-label="Flow notes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book"/></svg>Notes</button>
             <button class="button" id="export" type="button" aria-label="Export PNG"><svg aria-hidden="true"><use href="#download"/></svg>PNG</button>
-            <button class="button" id="export-gif" type="button" aria-label="Export GIF" title="Export a 3-second animated GIF" aria-describedby="gif-status">GIF</button>
           </div>
         </div>
-        <p id="gif-status" class="gif-status" role="status" hidden></p>
+        <details class="animation-panel" id="animation-panel">
+          <summary class="button animation-summary"><svg aria-hidden="true"><use href="#download"/></svg> Animation export</summary>
+          <div class="animation-settings">
+            <label>Format<select id="animation-format"><option value="webm" selected>WebM · Video</option><option value="webp">WebP · Looping image</option><option value="gif">GIF · Looping image</option></select></label>
+            <label>Resolution<select id="animation-resolution"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option><option value="2160">4K · 2160p</option></select></label>
+            <label>Frame rate<select id="gif-fps"><option value="12">12 FPS</option><option value="25">25 FPS</option><option value="30">30 FPS</option><option value="50">50 FPS</option><option value="60" selected>60 FPS</option></select></label>
+            <label>Duration<select id="animation-duration"><option value="1">1 s</option><option value="2">2 s</option><option value="3" selected>3 s</option><option value="4">4 s</option><option value="5">5 s</option><option value="6">6 s</option><option value="7">7 s</option><option value="8">8 s</option><option value="9">9 s</option><option value="10">10 s</option></select></label>
+            <label>Quality<select id="animation-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="lossless" disabled>Lossless (if supported)</option></select></label>
+            <output id="animation-spec" class="animation-spec" aria-live="polite"></output>
+          </div>
+          <p id="animation-hint" class="gif-status"></p>
+          <div class="animation-actions"><button class="button" id="animation-export" type="button" aria-describedby="animation-hint">Export WebM</button><button class="button" id="animation-cancel" type="button" hidden>Cancel</button></div>
+          <progress id="animation-progress" max="100" value="0" hidden aria-label="Animation export progress"></progress>
+          <p id="gif-status" class="gif-status" role="status" hidden></p>
+        </details>
       </div>
     </aside>
   </main>

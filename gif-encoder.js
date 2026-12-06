@@ -7,10 +7,10 @@ globalThis.VortexGifEncoder = {
     let finished = false;
 
     return {
-      addFrame({ width, height, delay, rgba }) {
+      addFrame({ width, height, delay, rgba, colors = 256 }) {
         if (finished) throw new Error('GIF is already finished');
         if (!Number.isInteger(width) || !Number.isInteger(height) ||
-            width < 1 || height < 1 || width > 1024 || height > 1024) {
+            width < 1 || height < 1 || width > 4096 || height > 4096) {
           throw new Error('Invalid GIF frame dimensions');
         }
         if (frameWidth !== undefined && (width !== frameWidth || height !== frameHeight)) {
@@ -25,9 +25,10 @@ globalThis.VortexGifEncoder = {
 
         // A palette per frame retains colors when the flow changes over time.
         const pixels = new Uint8Array(rgba);
-        const palette = quantize(pixels, 256, { format: 'rgb565' });
+        const palette = quantize(pixels, [64, 128, 256].includes(colors) ? colors : 256, { format: 'rgb565' });
         const indexed = applyPalette(pixels, palette, 'rgb565');
         gif.writeFrame(indexed, width, height, { palette, delay, repeat: 0 });
+        if (gif.bytesView().length > 256 * 1024 * 1024) throw new Error('GIF exceeds 256 MiB. Reduce resolution, quality or duration.');
         frameWidth = width;
         frameHeight = height;
       },

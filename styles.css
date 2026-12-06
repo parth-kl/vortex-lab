@@ -315,6 +315,18 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border: 0; bo
 .console-utilities .button { border-color: transparent; background: transparent; }
 .console-utilities .button svg { display: none; }
 .console-utilities .button:not(:disabled):hover { background: var(--control-bg); }
+ .animation-panel { border-top: 1px solid var(--rule); padding-top: 5px; }
+.animation-summary { display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 29px; font-size: .75rem; }
+.animation-summary svg { width: 14px; height: 14px; }
+.animation-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding-top: 8px; color: var(--muted); font-size: .75rem; }
+.animation-settings label { display: grid; gap: 3px; min-width: 0; }
+.animation-settings select { min-width: 0; width: 100%; min-height: 29px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font: .75rem var(--mono); }
+.animation-settings select:disabled { opacity: .55; }
+.animation-spec { display: flex; align-items: flex-end; color: var(--muted); font: .6875rem/1.35 var(--mono); }
+.animation-actions { display: flex; gap: 5px; margin-top: 6px; }
+.animation-actions .button { flex: 1; min-height: 29px; font-size: .75rem; }
+#animation-progress { display: block; width: 100%; height: 5px; margin-top: 8px; accent-color: var(--accent); }
+#animation-progress[hidden], #animation-cancel[hidden] { display: none; }
 .gif-status { margin-top: 3px; color: var(--muted); font: .6875rem/1.4 var(--mono); overflow-wrap: anywhere; }
 
 dialog {

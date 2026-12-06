@@ -1,5 +1,5 @@
 import './vendor/gifenc-1.0.3.js';
-import './gif-encoder.js?v=1';
+import './gif-encoder.js?v=2';
 
 const encoder = globalThis.VortexGifEncoder.create();
 
