@@ -19,7 +19,7 @@ With the server running, open [localhost:8000](http://localhost:8000).
 - **Airfoil** loads a NACA 2412. Change **Flow angle** to turn the incoming stream, or **Airfoil pitch** to rotate the selected foil around its mid-chord. The angle-of-attack readout follows both controls.
 - **Solid boundaries** lets you place a four-digit NACA airfoil, draw a wall, click or sketch a closed outline, or paste an ordered list of coordinates.
 - **Enter equations** accepts velocity components, a streamfunction, or a velocity potential. For a first example, set the velocity components to `u = -y` and `v = x` to see solid-body rotation.
-- **Layers** controls particles, streamlines, velocity vectors, and a scalar map. Use the probe to read the local velocity. Pause or step through the flow, undo edits, adjust the color palette, or export the view as a PNG.
+- **Layers** controls particles, streamlines, velocity vectors, and a scalar map. Use the probe to read the local velocity. Pause or step through the flow, undo edits, adjust the color palette, or export the view as a PNG or a 3-second looping GIF.
 
 ## Flow models
 

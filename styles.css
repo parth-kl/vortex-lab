@@ -158,7 +158,7 @@ button svg {
 .button:disabled { cursor: default; opacity: .45; }
 .icon-button { width: 34px; min-height: 34px; flex: none; padding: 0; }
 .history-actions, .utilities { display: flex; gap: 3px; }
-.history-actions .button, .utilities .button { min-height: 29px; padding-inline: 5px; font-size: .75rem; }
+.history-actions .button, .utilities .button { min-height: 29px; padding-inline: 4px; font-size: .75rem; }
 .field-actions { margin: 0 0 9px; }
 .equation-button { min-height: 34px; padding: 4px 7px; color: var(--accent); font-size: .75rem; white-space: nowrap; }
 .equation-submit { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); font-weight: 700; }
@@ -315,6 +315,7 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border: 0; bo
 .console-utilities .button { border-color: transparent; background: transparent; }
 .console-utilities .button svg { display: none; }
 .console-utilities .button:not(:disabled):hover { background: var(--control-bg); }
+.gif-status { margin-top: 3px; color: var(--muted); font: .6875rem/1.4 var(--mono); overflow-wrap: anywhere; }
 
 dialog {
   position: fixed;

@@ -5,6 +5,8 @@
   const canvas = $('#field');
   const plot = $('#plot');
   const vectorColor = $('#vector-color');
+  const gifButton = $('#export-gif');
+  const gifStatus = $('#gif-status');
   const streamlineWidth = $('#streamline-width');
   const streamlineWidthValue = $('#streamline-width-value');
   const streamlineWidthStorageKey = 'vortex-lab.streamline-width.v1';
@@ -27,6 +29,7 @@
   let field;
   let tool = 'probe';
   let playing = false;
+  let exportingGif = false;
   let playbackRequested = true;
   let rate = 1;
   let pointer;
@@ -157,17 +160,30 @@
     queue();
   }
 
-  function advanceTime(dt) {
+  function advanceFlow({ scene, view, field, renderer, layers }, dt, speedLimit) {
     const phaseRate = field.isWake ? scene.params.speed / (2 * scene.params.radius) : 0;
+    const dynamic = field.isWake || scene.equation?.dynamic;
     if (layers.particles) {
       const start = scene.time;
       const startWake = scene.wakeTime;
-      const atTime = dynamicField() ? offset => fieldFor({ ...scene, time: start + offset, wakeTime: startWake + offset * phaseRate }, view) : undefined;
-      renderer.advance(field, scene.params.count, dt, limit(), atTime);
+      const atTime = dynamic ? offset => fieldFor({ ...scene, time: start + offset, wakeTime: startWake + offset * phaseRate }, view) : undefined;
+      renderer.advance(field, scene.params.count, dt, speedLimit, atTime);
     }
     scene.time += dt;
     scene.wakeTime += dt * phaseRate;
-    if (dynamicField()) field = fieldFor(scene, view);
+    return dynamic ? fieldFor(scene, view) : field;
+  }
+
+  function advanceTime(dt) {
+    field = advanceFlow({ scene, view, field, renderer, layers }, dt, limit());
+  }
+
+  function animatedLayers(field, layers) {
+    return layers.vectors || (!field.isWake && (layers.pressure || layers.streamlines));
+  }
+
+  function contourInterval(layers) {
+    return layers.streamlines || layers.pressure ? 150 : 80;
   }
 
   function frame(now) {
@@ -177,8 +193,7 @@
     lastTime = now;
     if (dirty || !field) field = fieldFor(scene, view);
     if (dt > 0) advanceTime(dt);
-    const timedLayers = layers.vectors || (!field.isWake && (layers.pressure || layers.streamlines));
-    if (dirty || (dt > 0 && dynamicField() && timedLayers && now - lastContours >= (layers.streamlines || layers.pressure ? 150 : 80))) {
+    if (dirty || (dt > 0 && dynamicField() && animatedLayers(field, layers) && now - lastContours >= contourInterval(layers))) {
       if (dirty && $('#equation-view').open) updateEquationView();
       renderer.plotField(field, layers, limit(), vectorColor.value);
       lastContours = now;
@@ -222,6 +237,7 @@
     const action = playing ? 'Pause' : 'Play';
     $('#play').disabled = !available;
     $('#step').disabled = !available;
+    gifButton.disabled = !available || exportingGif;
     $('#play use').setAttribute('href', playing ? '#icon-pause' : '#icon-play');
     $('#play-label').textContent = action;
     $('#play').title = available ? `${action} (Space)` : 'Place an element or load a preset to start automatically';
@@ -847,6 +863,15 @@
     queue();
   });
 
+  function saveFile(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
   function download() {
     const output = document.createElement('canvas');
     output.width = canvas.width;
@@ -860,13 +885,58 @@
         notice('The PNG could not be created.');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `vortex-lab-${scene.preset.id}.png`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      saveFile(blob, `vortex-lab-${scene.preset.id}.png`);
     }, 'image/png');
+  }
+
+  async function downloadGif() {
+    if (exportingGif || !view || !hasFlow()) return;
+    exportingGif = true;
+    gifButton.disabled = true;
+    gifStatus.hidden = false;
+    gifStatus.textContent = 'Preparing GIF…';
+    try {
+      const simulation = snapshot();
+      const output = document.createElement('canvas');
+      const exportRenderer = VortexPlot.createRenderer(output);
+      const { width, height } = view;
+      simulation.view = exportRenderer.resize(width, height, Math.min(1, 800 / Math.max(width, height)));
+      simulation.renderer = exportRenderer;
+      simulation.field = fieldFor(simulation.scene, simulation.view);
+      exportRenderer.setStreamlineScale(streamlineWidth.valueAsNumber / 100);
+      const exportRate = rate;
+      const speedLimit = limit();
+      const vectorColorMode = vectorColor.value;
+      const palette = VortexTheme.palette;
+      const animateContours = (simulation.field.isWake || simulation.scene.equation?.dynamic) &&
+        animatedLayers(simulation.field, simulation.layers);
+      const interval = contourInterval(simulation.layers);
+      let drawnAt = -Infinity;
+      if (simulation.layers.particles) {
+        for (let i = 0; i < 11; i++) exportRenderer.advance(simulation.field, simulation.scene.params.count, .022, speedLimit);
+      }
+      const gif = await VortexGif.encode(output, (frame, fps) => {
+        if (VortexTheme.palette !== palette) throw new Error('The theme changed. Export the GIF again with the new colors.');
+        if (frame) simulation.field = advanceFlow(simulation, exportRate / fps, speedLimit);
+        const now = frame * 1000 / fps;
+        if (!frame || (animateContours && now - drawnAt >= interval)) {
+          exportRenderer.plotField(simulation.field, simulation.layers, speedLimit, vectorColorMode);
+          drawnAt = now;
+        }
+        exportRenderer.compose(simulation.field, simulation.layers);
+      }, (done, total) => {
+        if (done === total) gifStatus.textContent = 'Finishing GIF…';
+        else if (done === 1 || done % 6 === 0) gifStatus.textContent = `Rendering GIF ${done}/${total}…`;
+      });
+      saveFile(gif, `vortex-lab-${simulation.scene.preset.id}.gif`);
+      gifStatus.hidden = true;
+      announce('GIF ready.');
+    } catch (error) {
+      gifStatus.textContent = error.message || 'The GIF could not be created.';
+    } finally {
+      exportingGif = false;
+      gifButton.disabled = !hasFlow();
+    }
   }
 
   for (const preset of presets) {
@@ -1053,6 +1123,7 @@
   });
   $('#playback-rate').addEventListener('change', event => { rate = Number(event.target.value); });
   $('#export').addEventListener('click', download);
+  gifButton.addEventListener('click', downloadGif);
   $('#notes-open').addEventListener('click', () => $('#notes').showModal());
   $('#notes').addEventListener('click', event => {
     if (event.target === $('#notes')) $('#notes').close();

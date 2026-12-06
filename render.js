@@ -511,11 +511,10 @@
     let wake;
     let sampledFields = new WeakMap();
 
-    function resize(width, height) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function resize(width, height, pixelRatio = Math.min(window.devicePixelRatio || 1, 2)) {
       for (const surface of [canvas, base, fieldImage, ink]) {
-        surface.width = Math.round(width * dpr);
-        surface.height = Math.round(height * dpr);
+        surface.width = Math.round(width * pixelRatio);
+        surface.height = Math.round(height * pixelRatio);
         surface.getContext('2d').setTransform(surface.width / width, 0, 0, surface.height / height, 0, 0);
       }
       view = measure(width, height);
