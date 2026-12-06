@@ -171,14 +171,14 @@
       ctx.drawImage(colorCanvas, left, top, width, height);
     }
 
-    function drawLines(field) {
+    function drawLines(field, widthScale = 1) {
       if (contourField !== field) {
         contourPath = build(field);
         contourField = field;
       }
       const { wakeLines, streamlineOpacity, streamlineWidth } = VortexTheme.palette.paint;
       ctx.strokeStyle = wakeLines;
-      ctx.lineWidth = streamlineWidth + .03;
+      ctx.lineWidth = (streamlineWidth + .03) * widthScale;
       ctx.lineJoin = 'round';
       ctx.globalAlpha = streamlineOpacity + .03;
       ctx.stroke(contourPath);

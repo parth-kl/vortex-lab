@@ -244,7 +244,7 @@
     if (path.closed) ctx.closePath();
   }
 
-  function vortexRings(ctx, view, vortex, thumbnail) {
+  function vortexRings(ctx, view, vortex, thumbnail, widthScale) {
     const paint = VortexTheme.palette.paint;
     const x = view.x(vortex.x);
     const y = view.y(vortex.y);
@@ -252,7 +252,7 @@
     const nearest = Math.hypot(Math.max(view.left - x, x - view.right, 0), Math.max(view.top - y, y - view.bottom, 0));
     const farthest = Math.hypot(Math.max(Math.abs(x - view.left), Math.abs(x - view.right)), Math.max(Math.abs(y - view.top), Math.abs(y - view.bottom)));
     ctx.strokeStyle = vortex.strength > 0 ? paint.positiveLines : paint.negativeLines;
-    ctx.lineWidth = thumbnail ? .65 : paint.streamlineWidth + .03;
+    ctx.lineWidth = thumbnail ? .65 : (paint.streamlineWidth + .03) * widthScale;
     ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
     ctx.beginPath();
     for (let r = Math.max(spacing, Math.ceil(nearest / spacing) * spacing); r <= farthest; r += spacing) {
@@ -264,7 +264,7 @@
     ctx.globalAlpha = 1;
   }
 
-  function streamlines(ctx, view, field, thumbnail = false) {
+  function streamlines(ctx, view, field, thumbnail = false, widthScale = 1) {
     const { xMax, yMax, left, right, top, bottom } = view;
     const paint = VortexTheme.palette.paint;
     const seedInterior = field.isCustom || Boolean(field.obstacles?.length);
@@ -272,7 +272,7 @@
       const active = field.elements.filter(item => item.strength !== 0);
       if (active.length === 0) return;
       if (active.length === 1 && active[0].kind === 'vortex') {
-        vortexRings(ctx, view, active[0], thumbnail);
+        vortexRings(ctx, view, active[0], thumbnail, widthScale);
         return;
       }
     }
@@ -282,7 +282,7 @@
     tint.addColorStop(.39, paint.streamlines[1]);
     tint.addColorStop(1, paint.streamlines[2]);
     ctx.strokeStyle = tint;
-    ctx.lineWidth = thumbnail ? .7 : paint.streamlineWidth;
+    ctx.lineWidth = thumbnail ? .7 : paint.streamlineWidth * widthScale;
     ctx.globalAlpha = thumbnail ? .58 : paint.streamlineOpacity;
     ctx.beginPath();
     const step = thumbnail ? .74 : .19;
@@ -326,7 +326,7 @@
       if (Math.abs(item.strength) < .4 || Math.abs(item.x) > xMax + 1) continue;
       const color = item.strength > 0 ? paint.positiveLines : paint.negativeLines;
       ctx.strokeStyle = color;
-      ctx.lineWidth = thumbnail ? .7 : paint.streamlineWidth + .03;
+      ctx.lineWidth = thumbnail ? .7 : (paint.streamlineWidth + .03) * widthScale;
       ctx.globalAlpha = thumbnail ? .59 : paint.streamlineOpacity + .02;
       ctx.beginPath();
       if (item.kind === 'source') {
@@ -482,7 +482,7 @@
     }
   }
 
-  function paintLayers(ctx, view, field, layers, limit, vectorColorMode) {
+  function paintLayers(ctx, view, field, layers, limit, vectorColorMode, streamlineScale) {
     ctx.clearRect(0, 0, view.width, view.height);
     ctx.save();
     clip(ctx, view);
@@ -490,7 +490,7 @@
     if (layers.pressure && !field.isWake) scalarMap(ctx, view, field, limit);
     if (layers.streamlines && !field.isWake) {
       const traced = field.isCustom && !field.obstacles?.length ? { ...field, velocity: sampleGrid(view, field) } : field;
-      streamlines(ctx, view, traced);
+      streamlines(ctx, view, traced, false, streamlineScale);
     }
     if (layers.vectors) arrows(ctx, view, field, limit, vectorColorMode);
     ctx.restore();
@@ -506,6 +506,7 @@
     const trails = ink.getContext('2d');
     const particles = [];
     let currentPaint = VortexTheme.palette.paint;
+    let streamlineScale = 1;
     let view;
     let wake;
     let sampledFields = new WeakMap();
@@ -548,7 +549,11 @@
 
     function plotField(field, layers, limit, vectorColorMode) {
       const needsSamples = field.obstacles?.length && (layers.streamlines || layers.pressure || layers.vectors);
-      paintLayers(contours, view, needsSamples ? sampledField(field) : field, layers, limit, vectorColorMode);
+      paintLayers(contours, view, needsSamples ? sampledField(field) : field, layers, limit, vectorColorMode, streamlineScale);
+    }
+
+    function setStreamlineScale(scale) {
+      streamlineScale = scale;
     }
 
     function replant(p, field, everywhere) {
@@ -661,7 +666,7 @@
       clip(ctx, view);
       if (field.isWake && layers.pressure) wake.drawVorticity(field);
       if (!field.isWake || layers.vectors) ctx.drawImage(fieldImage, 0, 0, width, height);
-      if (field.isWake && layers.streamlines) wake.drawLines(field);
+      if (field.isWake && layers.streamlines) wake.drawLines(field, streamlineScale);
       if (layers.particles) ctx.drawImage(ink, 0, 0, width, height);
       bodyAndMarkers(ctx, view, field);
       if (draft) drawDraft(ctx, view, draft);
@@ -678,7 +683,7 @@
       ctx.strokeRect(left + .5, top + .5, right - left - 1, bottom - top - 1);
     }
 
-    return { resize, plotField, advance, compose, clearParticles, refreshTheme };
+    return { resize, plotField, setStreamlineScale, advance, compose, clearParticles, refreshTheme };
   }
 
   function thumbnail(canvas, preset) {

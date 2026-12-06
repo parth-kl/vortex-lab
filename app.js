@@ -5,6 +5,9 @@
   const canvas = $('#field');
   const plot = $('#plot');
   const vectorColor = $('#vector-color');
+  const streamlineWidth = $('#streamline-width');
+  const streamlineWidthValue = $('#streamline-width-value');
+  const streamlineWidthStorageKey = 'vortex-lab.streamline-width.v1';
   const renderer = VortexPlot.createRenderer(canvas);
   const layers = { particles: true, streamlines: true, vectors: false, pressure: false };
   const defaultLayers = { ...layers };
@@ -131,6 +134,7 @@
     legend.firstElementChild.textContent = vorticity ? 'Vorticity' : pressure ? 'Cp' : 'Speed';
     legend.lastElementChild.textContent = vorticity ? '− / +' : pressure ? '−4 to +1' : speedRange;
 
+    $('#streamline-controls').hidden = !layers.streamlines;
     $('#vector-controls').hidden = !layers.vectors;
     const direction = vectorColor.value === 'direction';
     const vectorKey = $('#vector-speed-key');
@@ -138,6 +142,19 @@
     vectorKey.classList.toggle('is-theme-vectors', vectorColor.value === 'theme');
     $('#vector-speed-range').textContent = speedRange;
     $('#vector-direction-key').hidden = !flow || !direction;
+  }
+
+  function updateStreamlineWidth() {
+    const width = streamlineWidth.valueAsNumber;
+    const min = Number(streamlineWidth.min);
+    const max = Number(streamlineWidth.max);
+    const value = `${width}%`;
+    streamlineWidthValue.value = value;
+    streamlineWidth.setAttribute('aria-valuetext', value);
+    streamlineWidth.style.setProperty('--fill', `${(width - min) / (max - min) * 100}%`);
+    renderer.setStreamlineScale(width / 100);
+    dirty = true;
+    queue();
   }
 
   function advanceTime(dt) {
@@ -327,7 +344,8 @@
 
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
-    if (!width || !height || (view?.width === width && view.height === height)) return;
+    // Keep the last valid plot while the browser pane is being resized.
+    if (width < 64 || height < 64 || (view?.width === width && view.height === height)) return;
     if (obstacleDraft?.pointerId !== undefined) interruptFreehand();
     view = renderer.resize(width, height);
     if (!scene) setPreset(emptyPreset);
@@ -872,6 +890,19 @@
       announce(`${preset.name} loaded.`);
     });
   }
+
+  try {
+    const savedWidth = Number(localStorage.getItem(streamlineWidthStorageKey));
+    if (savedWidth >= Number(streamlineWidth.min) && savedWidth <= Number(streamlineWidth.max)) {
+      streamlineWidth.valueAsNumber = savedWidth;
+    }
+  } catch { /* The slider also works without storage. */ }
+  streamlineWidth.addEventListener('input', updateStreamlineWidth);
+  streamlineWidth.addEventListener('change', () => {
+    try { localStorage.setItem(streamlineWidthStorageKey, streamlineWidth.value); }
+    catch { /* The slider also works without storage. */ }
+  });
+  updateStreamlineWidth();
 
   vectorColor.addEventListener('change', () => {
     dirty = true;

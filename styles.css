@@ -269,6 +269,7 @@ button svg {
 #parameters:empty { display: none; }
 .param + .param { margin-top: 8px; }
 .param output { color: var(--accent); font: .8125rem var(--mono); white-space: nowrap; }
+.streamline-controls { margin-top: 10px; }
 .airfoil-controls .select-field { display: grid; margin-bottom: 9px; }
 .airfoil-controls .angle-readout { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; font-size: .875rem; }
 .airfoil-controls p { margin: 6px 0 0; }
