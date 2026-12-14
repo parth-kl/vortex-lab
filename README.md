@@ -18,7 +18,7 @@
   <tr>
     <td width="50%" align="center">
       <a href="docs/wake.webp"><img src="docs/wake.webp" width="100%" alt="Alternating vortices shed behind a cylinder at Re = 100"></a>
-      <br><strong>Cylinder wake</strong>
+      <br><strong>Vortex street</strong>
     </td>
     <td width="50%" align="center">
       <a href="docs/dipole.webp"><img src="docs/dipole.webp" width="100%" alt="Flow accelerating between two vortices spinning in opposite directions"></a>
@@ -27,12 +27,12 @@
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/cellular.webp"><img src="docs/cellular.webp" width="100%" alt="Particles orbiting a grid of alternating vortices"></a>
-      <br><strong>Taylor–Green cells</strong>
+      <a href="docs/tunnel.webp"><img src="docs/tunnel.webp" width="100%" alt="Streamlines converging around a NACA 2412 airfoil in a wind tunnel"></a>
+      <br><strong>Wind tunnel</strong>
     </td>
     <td width="50%" align="center">
-      <a href="docs/lifting.webp"><img src="docs/lifting.webp" width="100%" alt="Asymmetric pressure field around a cylinder with circulation"></a>
-      <br><strong>Magnus effect</strong>
+      <a href="docs/jet.webp"><img src="docs/jet.webp" width="100%" alt="Particles tracing a winding jet through slower surrounding flow"></a>
+      <br><strong>Meandering jet</strong>
     </td>
   </tr>
 </table>
