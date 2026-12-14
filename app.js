@@ -976,7 +976,7 @@
       const encode = format === 'gif' ? VortexGif.encode : format === 'webp' ? VortexAnimation.encodeWebP : VortexAnimation.encodeWebM;
       const blob = await encode(output, draw, progress, { framesPerSecond, durationSeconds, quality, signal: exportController.signal, onMode: value => { mode = value; } });
       if (exportController.signal.aborted) throw new DOMException('Export cancelled.', 'AbortError');
-      const name = (animationButton.dataset.exportName || simulation.scene.preset.id).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60);
+      const name = simulation.scene.preset.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60);
       saveFile(blob, `vortex-lab-${name}-${height}p-${framesPerSecond}fps-${durationSeconds}s.${format}`);
       gifStatus.textContent = `${label} ready · ${(blob.size / 1048576).toFixed(1)} MiB${mode ? ' · ' + mode : ''}`;
       announce(`${label} ready.`);
@@ -985,7 +985,6 @@
     } finally {
       exportingAnimation = false;
       exportController = undefined;
-      delete animationButton.dataset.exportName;
       animationProgress.hidden = true;
       setExportControlsDisabled(!hasFlow());
     }
