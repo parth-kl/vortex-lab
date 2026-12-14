@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong><a href="https://parth-kl.github.io/vortex-lab/">Open Vortex Lab ↗</a></strong>
-  &nbsp; · &nbsp; <a href="#flow-gallery">Gallery</a> &nbsp; · &nbsp; <a href="#try-three-experiments">Experiments</a>
+  &nbsp; · &nbsp; <a href="#flow-gallery">Gallery</a>
   &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
   &nbsp; · &nbsp; <a href="#export-a-clip">Export a clip</a>
 </p>
@@ -31,41 +31,6 @@ Each preview loops through 180 frames in 3 seconds at **60 FPS**. Select a previ
 | [![Two opposing vortices accelerating flow between their cores](docs/dipole.webp)](docs/dipole.webp) | [![Particles orbiting a grid of alternating vortices](docs/cellular.webp)](docs/cellular.webp) |
 | **Oscillating cells** | **Magnus effect** |
 | [![A grid of vortices shifting from side to side](docs/oscillating.webp)](docs/oscillating.webp) | [![Asymmetric pressure field around a cylinder with circulation](docs/lifting.webp)](docs/lifting.webp) |
-
-## Try three experiments
-
-### 1. Where does the wake come from?
-
-Open **Cylinder flow** and turn on **Streamlines**. Follow a line over the cylinder and watch it straighten out downstream. Switch to **Cylinder wake** and turn on **Particles**. Look just behind the cylinder for the first curl, then watch the next one form on the opposite side.
-
-The first preset describes ideal flow. The second replays a viscous simulation. Pause the wake to see the difference between a streamline, which follows the velocity field at one instant, and a particle trail, which records motion over time.
-
-### 2. Can you change the pitch and keep the same angle of attack?
-
-Select **Airfoil** to load a NACA 2412. Try these two settings and compare the **Angle of attack** readout.
-
-| Airfoil pitch | Flow angle | Angle of attack |
-| ---: | ---: | ---: |
-| +6° | 0° | 6° |
-| 0° | +6° | 6° |
-
-Positive pitch raises the nose. Positive flow angle turns the incoming velocity counterclockwise. Both increase the angle between the incoming flow and the chord. Turn on the pressure layer and compare the pattern **relative to the foil**.
-
-### 3. Make a field spin
-
-Choose **Enter equations → Velocity components (u, v)**. Enter just the expressions in the two boxes.
-
-| u | v | What to look for |
-| --- | --- | --- |
-| `-y` | `x` | Counterclockwise circles. Use **Probe** at (1, 0) and (2, 0). The speed doubles. |
-| `y` | `-x` | The circles stay the same. The particles reverse direction. |
-| `x` | `-y` | A saddle. Particles approach along the vertical axis and leave along the horizontal axis. |
-
-For a grid of counter-rotating cells, switch to **Streamfunction (ψ)** and paste this expression from the [demo collection](demo-setups.js).
-
-```text
-2.5*sin(0.72*x)*sin(0.72*y)
-```
 
 ## Build your own scene
 
