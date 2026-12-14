@@ -95,27 +95,57 @@
     }
   }
 
+  // Draw the color grid as one image so adjacent cells cannot leave hairline seams.
+  const scalarCanvas = plane();
+  const scalarContext = scalarCanvas.getContext('2d');
+
   function scalarMap(ctx, view, field, limit) {
     const step = view.width > 800 ? 8 : 6;
+    const cols = Math.ceil((view.right - view.left) / step);
+    const rows = Math.ceil((view.bottom - view.top) / step);
+    if (cols <= 0 || rows <= 0) return;
+    if (scalarCanvas.width !== cols) scalarCanvas.width = cols;
+    if (scalarCanvas.height !== rows) scalarCanvas.height = rows;
+    const image = scalarContext.createImageData(cols, rows);
+    const pixels = new Uint32Array(image.data.buffer);
+    const hidden = [];
     const paint = VortexTheme.palette.paint;
     const colors = field.pressure ? paint.pressureMap : paint.speedMap;
-    ctx.globalAlpha = .65;
-    for (let py = view.top; py < view.bottom; py += step) {
-      for (let px = view.left; px < view.right; px += step) {
-        const p = view.toWorld(px + step / 2, py + step / 2);
-        if (field.inside(p.x, p.y)) continue;
+    for (let row = 0, i = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++, i++) {
+        const p = view.toWorld(view.left + (col + .5) * step, view.top + (row + .5) * step);
+        if (field.inside(p.x, p.y)) {
+          hidden.push(i);
+          continue;
+        }
         field.velocity(p.x, p.y, sample);
         const speed = Math.hypot(sample[0], sample[1]);
         if (!Number.isFinite(speed)) continue;
         const t = field.pressure ? (2 - (speed / field.freestream) ** 2 + 3) / 5 : speed / limit;
         const index = clamp(t, 0, 1) * (colors.length - 1);
         const a = colors[Math.floor(index)];
-        const b = colors[Math.min(colors.length - 1, Math.ceil(index))];
+        const b = colors[Math.ceil(index)];
         const blend = index % 1;
-        ctx.fillStyle = `rgb(${a.map((value, i) => Math.round(value + blend * (b[i] - value))).join(',')})`;
-        ctx.fillRect(px, py, step, step);
+        for (let c = 0; c < 3; c++) image.data[i * 4 + c] = a[c] + blend * (b[c] - a[c]);
+        image.data[i * 4 + 3] = 255;
       }
     }
+
+    // Pad the solid side with adjacent fluid colors for bilinear interpolation.
+    // Only the final vector outline masks the map. Never sample velocity inside a solid.
+    const source = hidden.length ? pixels.slice() : null;
+    for (const i of hidden) {
+      const left = i % cols > 0;
+      const right = i % cols < cols - 1;
+      pixels[i] = (left && source[i - 1]) || (right && source[i + 1]) ||
+        source[i - cols] || source[i + cols] ||
+        (left && (source[i - cols - 1] || source[i + cols - 1])) ||
+        (right && (source[i - cols + 1] || source[i + cols + 1])) || 0;
+    }
+    scalarContext.putImageData(image, 0, 0);
+    ctx.globalAlpha = .65;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(scalarCanvas, view.left, view.top, cols * step, rows * step);
     ctx.globalAlpha = 1;
   }
 
