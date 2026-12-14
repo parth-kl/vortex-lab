@@ -12,25 +12,30 @@
   &nbsp; · &nbsp; <a href="#export-a-clip">Export a clip</a>
 </p>
 
-<p align="center">
-  <a href="https://parth-kl.github.io/vortex-lab/">
-    <img src="docs/wake.webp" width="840" alt="Blue and amber bands curl into alternating vortices downstream of a cylinder.">
-  </a>
-  <br>
-  <em>A von Kármán vortex street in the Cylinder wake preset at Re = 100.</em>
-</p>
-
 ## Flow gallery
 
-Each preview loops through 180 frames in 3 seconds at **60 FPS**. Select a preview to view it on its own.
-
-| NACA 2412 · Pressure field | Tandem airfoils · Flow interaction |
-| :---: | :---: |
-| [![Streamlines bending around a pitched NACA 2412](docs/airfoil.webp)](docs/airfoil.webp) | [![Flow passing over two staggered airfoils](docs/tandem.webp)](docs/tandem.webp) |
-| **Counter-rotating vortex pair** | **Taylor–Green cells** |
-| [![Two opposing vortices accelerating flow between their cores](docs/dipole.webp)](docs/dipole.webp) | [![Particles orbiting a grid of alternating vortices](docs/cellular.webp)](docs/cellular.webp) |
-| **Oscillating cells** | **Magnus effect** |
-| [![A grid of vortices shifting from side to side](docs/oscillating.webp)](docs/oscillating.webp) | [![Asymmetric pressure field around a cylinder with circulation](docs/lifting.webp)](docs/lifting.webp) |
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/wake.webp"><img src="docs/wake.webp" width="100%" alt="Alternating vortices shed behind a cylinder at Re = 100"></a>
+      <br><strong>Cylinder wake</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/dipole.webp"><img src="docs/dipole.webp" width="100%" alt="Flow accelerating between two vortices spinning in opposite directions"></a>
+      <br><strong>Counter-rotating vortex pair</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/cellular.webp"><img src="docs/cellular.webp" width="100%" alt="Particles orbiting a grid of alternating vortices"></a>
+      <br><strong>Taylor–Green cells</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/lifting.webp"><img src="docs/lifting.webp" width="100%" alt="Asymmetric pressure field around a cylinder with circulation"></a>
+      <br><strong>Magnus effect</strong>
+    </td>
+  </tr>
+</table>
 
 ## Build your own scene
 
