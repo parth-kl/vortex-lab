@@ -7,18 +7,30 @@
 
 <p align="center">
   <strong><a href="https://parth-kl.github.io/vortex-lab/">Open Vortex Lab ↗</a></strong>
-  &nbsp; · &nbsp; <a href="#try-three-experiments">Experiments</a>
+  &nbsp; · &nbsp; <a href="#flow-gallery">Gallery</a> &nbsp; · &nbsp; <a href="#try-three-experiments">Experiments</a>
   &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
   &nbsp; · &nbsp; <a href="#export-a-clip">Export a clip</a>
 </p>
 
 <p align="center">
   <a href="https://parth-kl.github.io/vortex-lab/">
-    <img src="docs/cylinder-wake.gif" width="640" alt="Blue and amber particle trails curl into alternating vortices downstream of a cylinder.">
+    <img src="docs/wake.webp" width="840" alt="Blue and amber bands curl into alternating vortices downstream of a cylinder.">
   </a>
   <br>
   <em>A von Kármán vortex street in the Cylinder wake preset at Re = 100.</em>
 </p>
+
+## Flow gallery
+
+Each preview loops through 180 frames in 3 seconds at **60 FPS**. Select a preview to view it on its own.
+
+| NACA 2412 · Pressure field | Tandem airfoils · Flow interaction |
+| :---: | :---: |
+| [![Streamlines bending around a pitched NACA 2412](docs/airfoil.webp)](docs/airfoil.webp) | [![Flow passing over two staggered airfoils](docs/tandem.webp)](docs/tandem.webp) |
+| **Counter-rotating vortex pair** | **Taylor–Green cells** |
+| [![Two opposing vortices accelerating flow between their cores](docs/dipole.webp)](docs/dipole.webp) | [![Particles orbiting a grid of alternating vortices](docs/cellular.webp)](docs/cellular.webp) |
+| **Oscillating cells** | **Magnus effect** |
+| [![A grid of vortices shifting from side to side](docs/oscillating.webp)](docs/oscillating.webp) | [![Asymmetric pressure field around a cylinder with circulation](docs/lifting.webp)](docs/lifting.webp) |
 
 ## Try three experiments
 
